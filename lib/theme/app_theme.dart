@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Central place for building the app's ThemeData. Named accent colors
 /// (Feature 13: Themes) are exposed as [accentPresets] so Settings can let
@@ -30,7 +29,23 @@ class AppTheme {
         ? Typography.whiteMountainView
         : Typography.blackMountainView;
 
-    final textTheme = GoogleFonts.poppinsTextTheme(baseTextTheme);
+    final textTheme = baseTextTheme.copyWith(
+      displayLarge: baseTextTheme.displayLarge?.copyWith(fontFamily: 'Roboto'),
+      displayMedium: baseTextTheme.displayMedium?.copyWith(fontFamily: 'Roboto'),
+      displaySmall: baseTextTheme.displaySmall?.copyWith(fontFamily: 'Roboto'),
+      headlineLarge: baseTextTheme.headlineLarge?.copyWith(fontFamily: 'Roboto'),
+      headlineMedium: baseTextTheme.headlineMedium?.copyWith(fontFamily: 'Roboto'),
+      headlineSmall: baseTextTheme.headlineSmall?.copyWith(fontFamily: 'Roboto'),
+      titleLarge: baseTextTheme.titleLarge?.copyWith(fontFamily: 'Roboto'),
+      titleMedium: baseTextTheme.titleMedium?.copyWith(fontFamily: 'Roboto'),
+      titleSmall: baseTextTheme.titleSmall?.copyWith(fontFamily: 'Roboto'),
+      bodyLarge: baseTextTheme.bodyLarge?.copyWith(fontFamily: 'Roboto'),
+      bodyMedium: baseTextTheme.bodyMedium?.copyWith(fontFamily: 'Roboto'),
+      bodySmall: baseTextTheme.bodySmall?.copyWith(fontFamily: 'Roboto'),
+      labelLarge: baseTextTheme.labelLarge?.copyWith(fontFamily: 'Roboto'),
+      labelMedium: baseTextTheme.labelMedium?.copyWith(fontFamily: 'Roboto'),
+      labelSmall: baseTextTheme.labelSmall?.copyWith(fontFamily: 'Roboto'),
+    );
 
     return ThemeData(
       useMaterial3: true,

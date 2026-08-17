@@ -1,4 +1,6 @@
-# Life Countdown
+# RiseUp
+
+Rise Every Day.
 
 An offline-first Flutter app for tracking goals with live countdowns,
 progress percentages, and daily task tracking.

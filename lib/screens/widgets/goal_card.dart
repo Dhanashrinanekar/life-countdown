@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/models/goal_model.dart';
 import '../../core/providers/goal_providers.dart';
 import '../../core/utils/countdown_utils.dart';
@@ -78,8 +77,7 @@ class GoalCard extends ConsumerWidget {
               cd.isPast
                   ? Text(
                       'Goal date reached',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: color,
                       ),
@@ -129,8 +127,7 @@ class _TimeUnit extends StatelessWidget {
       children: [
         Text(
           CountdownUtils.twoDigits(value),
-          style: GoogleFonts.poppins(
-            fontSize: 22,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w700,
           ),
         ),

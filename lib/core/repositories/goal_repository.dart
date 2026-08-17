@@ -17,6 +17,9 @@ class GoalRepository {
   final Uuid _uuid = const Uuid();
 
   List<GoalModel> getAllGoals() {
+    if (!HiveService.isInitialized) {
+      return [];
+    }
     return HiveService.goalsBox.values.toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
@@ -28,6 +31,9 @@ class GoalRepository {
   }
 
   GoalModel? getGoalById(String id) {
+    if (!HiveService.isInitialized) {
+      return null;
+    }
     try {
       return HiveService.goalsBox.values.firstWhere((g) => g.id == id);
     } catch (_) {
@@ -48,6 +54,9 @@ class GoalRepository {
     String motivationQuote = '',
     String notes = '',
   }) async {
+    if (!HiveService.isInitialized) {
+      throw StateError('Hive is not initialized');
+    }
     if (title.trim().isEmpty) {
       throw ArgumentError('Goal title cannot be empty');
     }
@@ -76,6 +85,9 @@ class GoalRepository {
   }
 
   Future<void> updateGoal(GoalModel goal) async {
+    if (!HiveService.isInitialized) {
+      throw StateError('Hive is not initialized');
+    }
     if (!HiveService.goalsBox.containsKey(goal.id)) {
       throw GoalNotFoundException(goal.id);
     }
@@ -83,6 +95,9 @@ class GoalRepository {
   }
 
   Future<void> deleteGoal(String id) async {
+    if (!HiveService.isInitialized) {
+      throw StateError('Hive is not initialized');
+    }
     if (!HiveService.goalsBox.containsKey(id)) {
       throw GoalNotFoundException(id);
     }
@@ -248,6 +263,64 @@ class GoalRepository {
     final goal = getGoalById(goalId);
     if (goal == null) throw GoalNotFoundException(goalId);
     goal.journalEntries.removeWhere((e) => e.id == entryId);
+    await goal.save();
+  }
+
+  Future<void> addExpense(
+    String goalId, {
+    required double amount,
+    required DateTime date,
+    required String category,
+    String note = '',
+  }) async {
+    final goal = getGoalById(goalId);
+    if (goal == null) throw GoalNotFoundException(goalId);
+
+    final expense = ExpenseEntry(
+      id: _uuid.v4(),
+      amount: amount,
+      date: date,
+      category: category.trim().isEmpty ? 'General' : category.trim(),
+      note: note.trim(),
+    );
+    goal.expenses.add(expense);
+    await goal.save();
+  }
+
+  Future<void> deleteExpense(String goalId, String expenseId) async {
+    final goal = getGoalById(goalId);
+    if (goal == null) throw GoalNotFoundException(goalId);
+    goal.expenses.removeWhere((e) => e.id == expenseId);
+    await goal.save();
+  }
+
+  Future<void> addTimetableEntry(
+    String goalId, {
+    required String day,
+    required String title,
+    required String startTime,
+    required String endTime,
+    String note = '',
+  }) async {
+    final goal = getGoalById(goalId);
+    if (goal == null) throw GoalNotFoundException(goalId);
+
+    final entry = TimetableEntry(
+      id: _uuid.v4(),
+      day: day,
+      title: title.trim(),
+      startTime: startTime,
+      endTime: endTime,
+      note: note.trim(),
+    );
+    goal.timetable.add(entry);
+    await goal.save();
+  }
+
+  Future<void> deleteTimetableEntry(String goalId, String timetableId) async {
+    final goal = getGoalById(goalId);
+    if (goal == null) throw GoalNotFoundException(goalId);
+    goal.timetable.removeWhere((e) => e.id == timetableId);
     await goal.save();
   }
 

@@ -131,6 +131,52 @@ class GoalListNotifier extends StateNotifier<List<GoalModel>> {
     await _repository.deleteJournalEntry(goalId, entryId);
     refresh();
   }
+
+  Future<void> addExpense(
+    String goalId, {
+    required double amount,
+    required DateTime date,
+    required String category,
+    String note = '',
+  }) async {
+    await _repository.addExpense(
+      goalId,
+      amount: amount,
+      date: date,
+      category: category,
+      note: note,
+    );
+    refresh();
+  }
+
+  Future<void> deleteExpense(String goalId, String expenseId) async {
+    await _repository.deleteExpense(goalId, expenseId);
+    refresh();
+  }
+
+  Future<void> addTimetableEntry(
+    String goalId, {
+    required String day,
+    required String title,
+    required String startTime,
+    required String endTime,
+    String note = '',
+  }) async {
+    await _repository.addTimetableEntry(
+      goalId,
+      day: day,
+      title: title,
+      startTime: startTime,
+      endTime: endTime,
+      note: note,
+    );
+    refresh();
+  }
+
+  Future<void> deleteTimetableEntry(String goalId, String timetableId) async {
+    await _repository.deleteTimetableEntry(goalId, timetableId);
+    refresh();
+  }
 }
 
 final goalListProvider =

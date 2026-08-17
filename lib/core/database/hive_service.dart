@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/goal_model.dart';
 
@@ -9,12 +11,37 @@ class HiveService {
   static const String goalsBoxName = 'goals_box';
 
   static late Box<GoalModel> _goalsBox;
+  static bool _isInitialized = false;
 
-  static Box<GoalModel> get goalsBox => _goalsBox;
+  static bool get isInitialized => _isInitialized;
+
+  static Box<GoalModel> get goalsBox {
+    if (!_isInitialized) {
+      throw StateError('HiveService is not initialized. Call HiveService.init() first.');
+    }
+    return _goalsBox;
+  }
 
   /// Must be called once, before runApp(), typically in main.dart.
-  static Future<void> init() async {
-    await Hive.initFlutter();
+  static Future<void> init({String? path}) async {
+    if (_isInitialized && _goalsBox.isOpen) return;
+
+    if (_isInitialized) {
+      try {
+        await _goalsBox.close();
+      } catch (_) {}
+      _isInitialized = false;
+    }
+
+    if (path != null && path.isNotEmpty) {
+      final directory = Directory(path);
+      if (!directory.existsSync()) {
+        directory.createSync(recursive: true);
+      }
+      Hive.init(path);
+    } else {
+      await Hive.initFlutter();
+    }
 
     if (!Hive.isAdapterRegistered(0)) {
       Hive.registerAdapter(GoalModelAdapter());
@@ -29,10 +56,28 @@ class HiveService {
       Hive.registerAdapter(JournalEntryAdapter());
     }
 
-    _goalsBox = await Hive.openBox<GoalModel>(goalsBoxName);
+    try {
+      _goalsBox = await Hive.openBox<GoalModel>(goalsBoxName);
+    } on PathAccessException catch (_) {
+      try {
+        await Hive.deleteBoxFromDisk(goalsBoxName);
+      } catch (_) {}
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      _goalsBox = await Hive.openBox<GoalModel>(goalsBoxName);
+    }
+
+    _isInitialized = true;
   }
 
   static Future<void> closeAll() async {
-    await Hive.close();
+    if (_isInitialized) {
+      try {
+        if (_goalsBox.isOpen) {
+          await _goalsBox.close();
+        }
+      } catch (_) {}
+      await Hive.close();
+      _isInitialized = false;
+    }
   }
 }

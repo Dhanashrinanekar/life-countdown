@@ -1,6 +1,6 @@
 {
-    "name": "life_countdown",
-    "short_name": "life_countdown",
+    "name": "RiseUp",
+    "short_name": "RiseUp",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

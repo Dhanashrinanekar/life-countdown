@@ -127,6 +127,98 @@ class JournalEntry {
       );
 }
 
+/// A daily expense entry related to a goal.
+@HiveType(typeId: 4)
+class ExpenseEntry {
+  @HiveField(0)
+  final String id;
+
+  @HiveField(1)
+  final DateTime date;
+
+  @HiveField(2)
+  double amount;
+
+  @HiveField(3)
+  String category;
+
+  @HiveField(4)
+  String note;
+
+  ExpenseEntry({
+    required this.id,
+    required this.date,
+    required this.amount,
+    required this.category,
+    this.note = '',
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'date': date.toIso8601String(),
+        'amount': amount,
+        'category': category,
+        'note': note,
+      };
+
+  factory ExpenseEntry.fromJson(Map<String, dynamic> json) => ExpenseEntry(
+        id: json['id'] as String,
+        date: DateTime.parse(json['date'] as String),
+        amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
+        category: json['category'] as String? ?? 'General',
+        note: json['note'] as String? ?? '',
+      );
+}
+
+/// A time block entry for a schedule/timetable.
+@HiveType(typeId: 5)
+class TimetableEntry {
+  @HiveField(0)
+  final String id;
+
+  @HiveField(1)
+  String day;
+
+  @HiveField(2)
+  String title;
+
+  @HiveField(3)
+  String startTime;
+
+  @HiveField(4)
+  String endTime;
+
+  @HiveField(5)
+  String note;
+
+  TimetableEntry({
+    required this.id,
+    required this.day,
+    required this.title,
+    required this.startTime,
+    required this.endTime,
+    this.note = '',
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'day': day,
+        'title': title,
+        'startTime': startTime,
+        'endTime': endTime,
+        'note': note,
+      };
+
+  factory TimetableEntry.fromJson(Map<String, dynamic> json) => TimetableEntry(
+        id: json['id'] as String,
+        day: json['day'] as String? ?? 'Monday',
+        title: json['title'] as String? ?? '',
+        startTime: json['startTime'] as String? ?? '09:00',
+        endTime: json['endTime'] as String? ?? '10:00',
+        note: json['note'] as String? ?? '',
+      );
+}
+
 /// The core Goal entity stored in Hive.
 @HiveType(typeId: 0)
 class GoalModel extends HiveObject {
@@ -173,21 +265,27 @@ class GoalModel extends HiveObject {
   List<JournalEntry> journalEntries;
 
   @HiveField(14)
-  final DateTime createdAt;
+  List<ExpenseEntry> expenses;
 
   @HiveField(15)
-  bool isArchived;
+  List<TimetableEntry> timetable;
 
   @HiveField(16)
-  bool isCompleted;
+  final DateTime createdAt;
 
   @HiveField(17)
-  int currentStreak;
+  bool isArchived;
 
   @HiveField(18)
-  int longestStreak;
+  bool isCompleted;
 
   @HiveField(19)
+  int currentStreak;
+
+  @HiveField(20)
+  int longestStreak;
+
+  @HiveField(21)
   DateTime? lastStreakDate;
 
   GoalModel({
@@ -205,6 +303,8 @@ class GoalModel extends HiveObject {
     this.notes = '',
     List<TaskModel>? tasks,
     List<JournalEntry>? journalEntries,
+    List<ExpenseEntry>? expenses,
+    List<TimetableEntry>? timetable,
     required this.createdAt,
     this.isArchived = false,
     this.isCompleted = false,
@@ -212,7 +312,9 @@ class GoalModel extends HiveObject {
     this.longestStreak = 0,
     this.lastStreakDate,
   })  : tasks = tasks ?? [],
-        journalEntries = journalEntries ?? [];
+        journalEntries = journalEntries ?? [],
+        expenses = expenses ?? [],
+        timetable = timetable ?? [];
 
   /// Total duration of the goal, in days (minimum 1 to avoid div-by-zero).
   int get totalDurationDays {
@@ -239,6 +341,23 @@ class GoalModel extends HiveObject {
   /// Whether the goal's end date has already passed.
   bool get isExpired => DateTime.now().isAfter(endDate);
 
+  double get weeklyExpenseTotal {
+    final now = DateTime.now();
+    final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
+    final weekStart = DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
+    return expenses
+        .where((entry) => !entry.date.isBefore(weekStart) && !entry.date.isAfter(now))
+        .fold(0.0, (sum, entry) => sum + entry.amount);
+  }
+
+  Map<String, double> get expenseTotalsByCategory {
+    final totals = <String, double>{};
+    for (final entry in expenses) {
+      totals[entry.category] = (totals[entry.category] ?? 0.0) + entry.amount;
+    }
+    return totals;
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
@@ -254,6 +373,8 @@ class GoalModel extends HiveObject {
         'notes': notes,
         'tasks': tasks.map((t) => t.toJson()).toList(),
         'journalEntries': journalEntries.map((j) => j.toJson()).toList(),
+        'expenses': expenses.map((e) => e.toJson()).toList(),
+        'timetable': timetable.map((t) => t.toJson()).toList(),
         'createdAt': createdAt.toIso8601String(),
         'isArchived': isArchived,
         'isCompleted': isCompleted,
@@ -280,6 +401,12 @@ class GoalModel extends HiveObject {
             .toList(),
         journalEntries: (json['journalEntries'] as List<dynamic>? ?? [])
             .map((j) => JournalEntry.fromJson(j as Map<String, dynamic>))
+            .toList(),
+        expenses: (json['expenses'] as List<dynamic>? ?? [])
+            .map((e) => ExpenseEntry.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        timetable: (json['timetable'] as List<dynamic>? ?? [])
+            .map((t) => TimetableEntry.fromJson(t as Map<String, dynamic>))
             .toList(),
         createdAt: DateTime.parse(json['createdAt'] as String),
         isArchived: json['isArchived'] as bool? ?? false,
